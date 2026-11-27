@@ -1,0 +1,11 @@
+{
+  "name": "Sarkari Form Dost",
+  "short_name": "Form Dost",
+  "description": "Daftar jaane se pehle, ghar baithe check karo. Punjab government documents pre-flight guide.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EF",
+  "theme_color": "#0B3D24",
+  "lang": "ur",
+  "dir": "rtl"
+}

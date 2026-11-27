@@ -1,0 +1,50 @@
+import type { LocalizedText } from "./types";
+
+export interface PunjabDistrict {
+  readonly id: string;
+  readonly name: LocalizedText;
+}
+
+export const PUNJAB_DISTRICTS: readonly PunjabDistrict[] = Object.freeze([
+  { id: "attock", name: { ur: "اٹک", romanUr: "Attock", en: "Attock" } },
+  { id: "bahawalnagar", name: { ur: "بہاولنگر", romanUr: "Bahawalnagar", en: "Bahawalnagar" } },
+  { id: "bahawalpur", name: { ur: "بہاولپور", romanUr: "Bahawalpur", en: "Bahawalpur" } },
+  { id: "bhakkar", name: { ur: "بھکر", romanUr: "Bhakkar", en: "Bhakkar" } },
+  { id: "chakwal", name: { ur: "چکوال", romanUr: "Chakwal", en: "Chakwal" } },
+  { id: "chiniot", name: { ur: "چنیوٹ", romanUr: "Chiniot", en: "Chiniot" } },
+  { id: "dera-ghazi-khan", name: { ur: "ڈیرہ غازی خان", romanUr: "Dera Ghazi Khan", en: "Dera Ghazi Khan" } },
+  { id: "faisalabad", name: { ur: "فیصل آباد", romanUr: "Faisalabad", en: "Faisalabad" } },
+  { id: "gujranwala", name: { ur: "گوجرانوالہ", romanUr: "Gujranwala", en: "Gujranwala" } },
+  { id: "gujrat", name: { ur: "گجرات", romanUr: "Gujrat", en: "Gujrat" } },
+  { id: "hafizabad", name: { ur: "حافظ آباد", romanUr: "Hafizabad", en: "Hafizabad" } },
+  { id: "jhang", name: { ur: "جھنگ", romanUr: "Jhang", en: "Jhang" } },
+  { id: "jhelum", name: { ur: "جہلم", romanUr: "Jhelum", en: "Jhelum" } },
+  { id: "kasur", name: { ur: "قصور", romanUr: "Kasur", en: "Kasur" } },
+  { id: "khanewal", name: { ur: "خانیوال", romanUr: "Khanewal", en: "Khanewal" } },
+  { id: "khushab", name: { ur: "خوشاب", romanUr: "Khushab", en: "Khushab" } },
+  { id: "kot-addu", name: { ur: "کوٹ ادو", romanUr: "Kot Addu", en: "Kot Addu" } },
+  { id: "lahore", name: { ur: "لاہور", romanUr: "Lahore", en: "Lahore" } },
+  { id: "layyah", name: { ur: "لیہ", romanUr: "Layyah", en: "Layyah" } },
+  { id: "lodhran", name: { ur: "لودھراں", romanUr: "Lodhran", en: "Lodhran" } },
+  { id: "mandi-bahauddin", name: { ur: "منڈی بہاؤالدین", romanUr: "Mandi Bahauddin", en: "Mandi Bahauddin" } },
+  { id: "mianwali", name: { ur: "میانوالی", romanUr: "Mianwali", en: "Mianwali" } },
+  { id: "multan", name: { ur: "ملتان", romanUr: "Multan", en: "Multan" } },
+  { id: "murree", name: { ur: "مری", romanUr: "Murree", en: "Murree" } },
+  { id: "muzaffargarh", name: { ur: "مظفر گڑھ", romanUr: "Muzaffargarh", en: "Muzaffargarh" } },
+  { id: "nankana-sahib", name: { ur: "ننکانہ صاحب", romanUr: "Nankana Sahib", en: "Nankana Sahib" } },
+  { id: "narowal", name: { ur: "نارووال", romanUr: "Narowal", en: "Narowal" } },
+  { id: "okara", name: { ur: "اوکاڑہ", romanUr: "Okara", en: "Okara" } },
+  { id: "pakpattan", name: { ur: "پاکپتن", romanUr: "Pakpattan", en: "Pakpattan" } },
+  { id: "rahim-yar-khan", name: { ur: "رحیم یار خان", romanUr: "Rahim Yar Khan", en: "Rahim Yar Khan" } },
+  { id: "rajanpur", name: { ur: "راجن پور", romanUr: "Rajanpur", en: "Rajanpur" } },
+  { id: "rawalpindi", name: { ur: "راولپنڈی", romanUr: "Rawalpindi", en: "Rawalpindi" } },
+  { id: "sahiwal", name: { ur: "ساہیوال", romanUr: "Sahiwal", en: "Sahiwal" } },
+  { id: "sargodha", name: { ur: "سرگودھا", romanUr: "Sargodha", en: "Sargodha" } },
+  { id: "sheikhupura", name: { ur: "شیخوپورہ", romanUr: "Sheikhupura", en: "Sheikhupura" } },
+  { id: "sialkot", name: { ur: "سیالکوٹ", romanUr: "Sialkot", en: "Sialkot" } },
+  { id: "talagang", name: { ur: "تلہ گنگ", romanUr: "Talagang", en: "Talagang" } },
+  { id: "taunsa", name: { ur: "تونسہ", romanUr: "Taunsa", en: "Taunsa" } },
+  { id: "toba-tek-singh", name: { ur: "ٹوبہ ٹیک سنگھ", romanUr: "Toba Tek Singh", en: "Toba Tek Singh" } },
+  { id: "vehari", name: { ur: "وہاڑی", romanUr: "Vehari", en: "Vehari" } },
+  { id: "wazirabad", name: { ur: "وزیرآباد", romanUr: "Wazirabad", en: "Wazirabad" } },
+]);

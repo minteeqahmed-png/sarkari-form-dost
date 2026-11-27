@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-cream-base: #FAF6EF;
+  --color-deep-green: #0B3D24;
+  --color-teal-start: #0F766E;
+  --color-teal-end: #0B3D24;
+  --color-mint-card: #DFF5EA;
+  --color-amber-warn: #FFB231;
+  --color-red-missing: #C62828;
+
+  --font-urdu-heading: var(--font-noto-nastaliq-urdu), var(--font-noto-sans-arabic), serif;
+  --font-urdu-reading: var(--font-noto-naskh-arabic), var(--font-noto-sans-arabic), serif;
+  --font-urdu-body: var(--font-noto-sans-arabic), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: #FAF6EF;
+  color: #0B3D24;
+}
+
+.desktop-stage {
+  background-color: #FAF6EF;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #0F766E;
+  outline-offset: 2px;
+}
+
+.urdu-heading {
+  font-family: var(--font-noto-nastaliq-urdu), var(--font-noto-sans-arabic), serif;
+  line-height: 1.88;
+}
+
+.urdu-reading {
+  font-family: var(--font-noto-naskh-arabic), var(--font-noto-sans-arabic), serif;
+  line-height: 1.75;
+}
+
+.urdu-body {
+  font-family: var(--font-noto-sans-arabic), system-ui, sans-serif;
+  line-height: 1.75;
+}
+
+.stitch-card {
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(11, 61, 36, 0.08);
+}
+
+.stitch-cta-shadow {
+  box-shadow: 0 8px 24px rgba(11, 61, 36, 0.22);
+}
+
+.stitch-warn-accent {
+  border-inline-start: 4px solid #FFB231;
+}
+
+.stitch-missing-accent {
+  border-inline-start: 4px solid #C62828;
+}
+
+.latin-num {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .desktop-stage,
+  .app-frame {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    max-width: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .stitch-card,
+  .stitch-cta-shadow {
+    box-shadow: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}
