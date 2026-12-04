@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { CHECKLISTS } from "@/lib/checklists";
+import { type DeviceMode, getDeviceLayoutClasses } from "@/lib/deviceMode";
 import { UI_STRINGS, isRtlLocale, t } from "@/lib/i18n";
 import {
   getCnicFeesByCardType,
@@ -42,6 +43,7 @@ interface IntakeScreenProps {
   readonly onBackToHome: () => void;
   readonly onContinueToScan: () => void;
   readonly cookieBanner?: ReactNode;
+  readonly deviceMode?: DeviceMode | null;
 }
 
 const POPULAR_DISTRICT_IDS = [
@@ -63,11 +65,22 @@ export function IntakeScreen({
   onBackToHome,
   onContinueToScan,
   cookieBanner,
+  deviceMode,
 }: IntakeScreenProps) {
   const isUr = locale === "ur";
   const rtl = isRtlLocale(locale);
   const forwardArrow = rtl ? "←" : "→";
   const backArrow = rtl ? "→" : "←";
+
+  const {
+    isMobileOnly,
+    isDesktopOnly,
+    mobileVis,
+    desktopFlexVis,
+    mainContainerClass,
+    topBarBtnClass,
+    stepBadgeClass,
+  } = getDeviceLayoutClasses(deviceMode);
 
   const service = CHECKLISTS[serviceId];
   const counts = getDocumentCounts(serviceId);
@@ -90,35 +103,53 @@ export function IntakeScreen({
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pt-3.5 pb-28 sm:px-6 lg:max-w-7xl lg:gap-7 lg:px-8 lg:py-7 lg:pb-12">
+      <main className={mainContainerClass}>
         {/* Top Navigation Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToHome}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#0B3D24]/20 bg-white px-3.5 py-1.5 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#DFF5EA] lg:min-h-[48px] lg:px-4 lg:py-2 ${
-              isUr ? "urdu-body text-xs sm:text-sm lg:text-base" : "font-sans text-xs sm:text-sm"
+            className={`${topBarBtnClass} ${
+              isUr
+                ? isDesktopOnly
+                  ? "urdu-body text-sm sm:text-base"
+                  : "urdu-body text-xs sm:text-sm"
+                : "font-sans text-xs sm:text-sm"
             }`}
           >
-            <span aria-hidden="true" className="latin-num text-base font-extrabold lg:text-lg">
+            <span aria-hidden="true" className="latin-num text-base font-extrabold">
               {backArrow}
             </span>
             <span>{t(UI_STRINGS.backToHome, locale)}</span>
           </button>
 
           <span
-            className={`rounded-full bg-[#0B3D24] px-3 py-1 text-[11px] font-bold text-[#FAF6EF] shadow-xs lg:px-3.5 lg:py-1.5 lg:text-xs ${
-              isUr ? "urdu-body" : "font-sans"
-            }`}
+            className={`${stepBadgeClass} ${isUr ? "urdu-body" : "font-sans"}`}
           >
             {t(UI_STRINGS.intakeStepIndicator, locale)}
           </span>
         </div>
 
         {/* Responsive 12-Col Workspace (Mobile single column -> Desktop 7-col Form + 5-col Sticky Info) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-7">
+        <div
+          className={
+            isMobileOnly
+              ? "grid grid-cols-1 gap-4"
+              : isDesktopOnly
+                ? "grid grid-cols-12 items-start gap-7"
+                : "grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-7"
+          }
+        >
           {/* Selected Service Banner & Dost Guidance (Compact on Phone, 5-Col Sticky End Column on Desktop) */}
-          <div className="order-1 flex flex-col gap-4 lg:sticky lg:top-28 lg:order-2 lg:col-span-5 lg:gap-5">
+          <div
+            className={
+              isMobileOnly
+                ? "order-1 flex flex-col gap-4"
+                : isDesktopOnly
+                  ? "sticky top-28 order-2 col-span-5 flex flex-col gap-5"
+                  : "order-1 flex flex-col gap-4 lg:sticky lg:top-28 lg:order-2 lg:col-span-5 lg:gap-5"
+            }
+          >
             <section className="rounded-[20px] bg-gradient-to-bl from-[#0B3D24] to-[#0D7A6F] p-4 text-[#FAF6EF] shadow-md lg:p-5">
               <h2
                 className={`font-bold ${
@@ -184,20 +215,30 @@ export function IntakeScreen({
               message={UI_STRINGS.dostIntakeGreetingBody}
             />
 
-            <div className="hidden lg:flex lg:flex-col lg:gap-4">
-              <p
-                className={`rounded-2xl border border-[#0B3D24]/15 bg-[#DFF5EA] px-4 py-3 text-[#0B3D24] ${
-                  isUr ? "urdu-body text-sm" : "font-sans text-xs sm:text-sm"
-                }`}
-              >
-                {t(UI_STRINGS.localStatePrivacyNote, locale)}
-              </p>
-              <DisclaimerBanner locale={locale} />
-            </div>
+            {!isMobileOnly && (
+              <div className={`flex-col gap-4 ${desktopFlexVis}`}>
+                <p
+                  className={`rounded-2xl border border-[#0B3D24]/15 bg-[#DFF5EA] px-4 py-3 text-[#0B3D24] ${
+                    isUr ? "urdu-body text-sm" : "font-sans text-xs sm:text-sm"
+                  }`}
+                >
+                  {t(UI_STRINGS.localStatePrivacyNote, locale)}
+                </p>
+                <DisclaimerBanner locale={locale} />
+              </div>
+            )}
           </div>
 
           {/* Primary Intake Questions + Desktop Submit CTA (7-Col Main Work Area on Desktop) */}
-          <div className="order-2 flex flex-col gap-5 lg:order-1 lg:col-span-7">
+          <div
+            className={
+              isMobileOnly
+                ? "order-2 flex flex-col gap-5"
+                : isDesktopOnly
+                  ? "order-1 col-span-7 flex flex-col gap-5"
+                  : "order-2 flex flex-col gap-5 lg:order-1 lg:col-span-7"
+            }
+          >
             {serviceId === "punjab-domicile" && (
               <DomicileIntakeSection
                 locale={locale}
@@ -235,83 +276,91 @@ export function IntakeScreen({
               />
             )}
 
-            {/* Desktop Inline Continue Bar (>= 1024px) */}
-            <div className="hidden flex-col gap-2 pt-1 lg:flex">
-              {!complete && (
+            {/* Desktop Inline Continue Bar (>= 1024px or resolved Desktop) */}
+            {!isMobileOnly && (
+              <div className={`flex-col gap-2 pt-1 ${desktopFlexVis}`}>
+                {!complete && (
+                  <p
+                    className={`font-semibold text-[#0B3D24] ${
+                      isUr ? "urdu-body text-sm" : "font-sans text-xs sm:text-sm"
+                    }`}
+                  >
+                    {t(UI_STRINGS.intakeIncompleteHint, locale)}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={!complete}
+                  onClick={onContinueToScan}
+                  className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-6 py-3 text-start font-bold transition ${
+                    isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
+                  } ${
+                    complete
+                      ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
+                      : "cursor-not-allowed border border-[#0B3D24]/20 bg-[#0B3D24]/12 text-[#0B3D24]/60"
+                  }`}
+                >
+                  <span>{t(UI_STRINGS.intakeSubmitCta, locale)}</span>
+                  <span aria-hidden="true" className="latin-num text-xl font-extrabold">
+                    {forwardArrow}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Privacy & Disclaimer (< 1024px or resolved Mobile Phone) */}
+            {!isDesktopOnly && (
+              <div className={`flex flex-col gap-5 ${mobileVis}`}>
                 <p
-                  className={`font-semibold text-[#0B3D24] ${
+                  className={`rounded-2xl border border-[#0B3D24]/15 bg-[#DFF5EA] px-4 py-3 text-[#0B3D24] ${
                     isUr ? "urdu-body text-sm" : "font-sans text-xs sm:text-sm"
                   }`}
                 >
-                  {t(UI_STRINGS.intakeIncompleteHint, locale)}
+                  {t(UI_STRINGS.localStatePrivacyNote, locale)}
                 </p>
-              )}
-              <button
-                type="button"
-                disabled={!complete}
-                onClick={onContinueToScan}
-                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-6 py-3 text-start font-bold transition ${
-                  isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
-                } ${
-                  complete
-                    ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
-                    : "cursor-not-allowed border border-[#0B3D24]/20 bg-[#0B3D24]/12 text-[#0B3D24]/60"
-                }`}
-              >
-                <span>{t(UI_STRINGS.intakeSubmitCta, locale)}</span>
-                <span aria-hidden="true" className="latin-num text-xl font-extrabold">
-                  {forwardArrow}
-                </span>
-              </button>
-            </div>
-
-            {/* Mobile Privacy & Disclaimer (< 1024px) */}
-            <div className="flex flex-col gap-5 lg:hidden">
-              <p
-                className={`rounded-2xl border border-[#0B3D24]/15 bg-[#DFF5EA] px-4 py-3 text-[#0B3D24] ${
-                  isUr ? "urdu-body text-sm" : "font-sans text-xs sm:text-sm"
-                }`}
-              >
-                {t(UI_STRINGS.localStatePrivacyNote, locale)}
-              </p>
-              <DisclaimerBanner locale={locale} />
-            </div>
+                <DisclaimerBanner locale={locale} />
+              </div>
+            )}
           </div>
         </div>
       </main>
 
-      {/* Mobile Sticky Bottom CTA (< 1024px) */}
-      <div className="sticky bottom-0 z-20 border-t border-[#0B3D24]/12 bg-[#FAF6EF]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:hidden">
-        <div className="mx-auto flex max-w-2xl flex-col gap-1.5">
-          {cookieBanner}
-          {!complete && (
-            <p
-              className={`text-center font-semibold text-[#0B3D24] ${
-                isUr ? "urdu-body text-xs sm:text-sm" : "font-sans text-xs"
+      {/* Mobile Sticky Bottom CTA (< 1024px or resolved Mobile Phone, above MobileBottomNav) */}
+      {!isDesktopOnly && (
+        <div
+          className={`no-print fixed inset-x-0 bottom-[72px] z-30 border-t border-[#0B3D24]/10 bg-[#FAF6EF]/95 px-4 py-2.5 backdrop-blur-md pb-safe ${mobileVis}`}
+        >
+          <div className="mx-auto flex max-w-[480px] flex-col gap-1.5">
+            {cookieBanner}
+            {!complete && (
+              <p
+                className={`text-center font-semibold text-[#0B3D24] ${
+                  isUr ? "urdu-body text-xs sm:text-sm" : "font-sans text-xs"
+                }`}
+              >
+                {t(UI_STRINGS.intakeIncompleteHint, locale)}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={!complete}
+              onClick={onContinueToScan}
+              className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-5 py-2.5 text-start font-bold transition ${
+                isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
+              } ${
+                complete
+                  ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
+                  : "cursor-not-allowed border border-[#0B3D24]/20 bg-[#0B3D24]/12 text-[#0B3D24]/60"
               }`}
             >
-              {t(UI_STRINGS.intakeIncompleteHint, locale)}
-            </p>
-          )}
-          <button
-            type="button"
-            disabled={!complete}
-            onClick={onContinueToScan}
-            className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-5 py-3 text-start font-bold transition ${
-              isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
-            } ${
-              complete
-                ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
-                : "cursor-not-allowed border border-[#0B3D24]/20 bg-[#0B3D24]/12 text-[#0B3D24]/60"
-            }`}
-          >
-            <span>{t(UI_STRINGS.intakeSubmitCta, locale)}</span>
-            <span aria-hidden="true" className="latin-num text-xl font-extrabold">
-              {forwardArrow}
-            </span>
-          </button>
+              <span>{t(UI_STRINGS.intakeSubmitCta, locale)}</span>
+              <span aria-hidden="true" className="latin-num text-xl font-extrabold">
+                {forwardArrow}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { CHECKLISTS } from "@/lib/checklists";
+import { type DeviceMode, getDeviceLayoutClasses } from "@/lib/deviceMode";
 import {
   UI_STRINGS,
   getStatusLabel,
@@ -33,6 +34,7 @@ interface AnalysisScreenProps {
   readonly onBackToScan: () => void;
   readonly onProceedToVerdictHandoff: () => void;
   readonly cookieBanner?: ReactNode;
+  readonly deviceMode?: DeviceMode | null;
 }
 
 const TIMELINE_STEPS = [
@@ -63,11 +65,23 @@ export function AnalysisScreen({
   onBackToScan,
   onProceedToVerdictHandoff,
   cookieBanner,
+  deviceMode,
 }: AnalysisScreenProps) {
   const isUr = locale === "ur";
   const rtl = isRtlLocale(locale);
   const forwardArrow = rtl ? "←" : "→";
   const backArrow = rtl ? "→" : "←";
+
+  const {
+    isMobileOnly,
+    isDesktopOnly,
+    mobileVis,
+    desktopVis,
+    desktopFlexVis,
+    mainContainerClass,
+    topBarBtnClass,
+    stepBadgeClass,
+  } = getDeviceLayoutClasses(deviceMode);
 
   const [completedStepCount, setCompletedStepCount] = useState(1);
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
@@ -93,34 +107,52 @@ export function AnalysisScreen({
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-5 pb-32 sm:px-6 lg:max-w-7xl lg:gap-7 lg:px-8 lg:py-7 lg:pb-12">
+      <main className={mainContainerClass}>
         {/* Top Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToScan}
-            className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#0B3D24]/20 bg-white px-4 py-2 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#DFF5EA] ${
-              isUr ? "urdu-body text-sm sm:text-base" : "font-sans text-sm"
+            className={`${topBarBtnClass} ${
+              isUr
+                ? isDesktopOnly
+                  ? "urdu-body text-sm sm:text-base"
+                  : "urdu-body text-xs sm:text-sm"
+                : "font-sans text-xs sm:text-sm"
             }`}
           >
-            <span aria-hidden="true" className="latin-num text-lg font-extrabold">
+            <span aria-hidden="true" className="latin-num text-base font-extrabold">
               {backArrow}
             </span>
             <span>{t(UI_STRINGS.backToScan, locale)}</span>
           </button>
 
           <span
-            className={`rounded-full bg-[#0B3D24] px-3.5 py-1.5 text-xs font-bold text-[#FAF6EF] shadow-xs ${
-              isUr ? "urdu-body" : "font-sans"
-            }`}
+            className={`${stepBadgeClass} ${isUr ? "urdu-body" : "font-sans"}`}
           >
             {t(UI_STRINGS.analysisStepIndicator, locale)}
           </span>
         </div>
 
         {/* Responsive 12-Col Layout: 5-Col Sticky Timeline & Findings Sidebar + 7-Col Review List */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-7">
-          <div className="flex flex-col gap-5 lg:sticky lg:top-28 lg:col-span-5">
+        <div
+          className={
+            isMobileOnly
+              ? "grid grid-cols-1 gap-4"
+              : isDesktopOnly
+                ? "grid grid-cols-12 items-start gap-7"
+                : "grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-7"
+          }
+        >
+          <div
+            className={
+              isMobileOnly
+                ? "flex flex-col gap-4"
+                : isDesktopOnly
+                  ? "sticky top-28 col-span-5 flex flex-col gap-5"
+                  : "flex flex-col gap-5 lg:sticky lg:top-28 lg:col-span-5"
+            }
+          >
             {/* Agent Working Timeline */}
             <section className="stitch-card border border-[#0B3D24]/12 bg-[#DFF5EA] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -277,33 +309,45 @@ export function AnalysisScreen({
                   </section>
                 )}
 
-                <button
-                  type="button"
-                  onClick={onProceedToVerdictHandoff}
-                  className={`stitch-cta-shadow hidden min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl bg-[#0B3D24] px-5 py-3 text-start font-bold text-[#FAF6EF] transition hover:bg-[#0E5233] active:scale-[0.99] lg:flex ${
-                    isUr
-                      ? "urdu-body text-base sm:text-lg"
-                      : "font-sans text-base"
-                  }`}
-                >
-                  <span>{t(UI_STRINGS.proceedToVerdictHandoffCta, locale)}</span>
-                  <span
-                    aria-hidden="true"
-                    className="latin-num text-xl font-extrabold"
+                {!isMobileOnly && (
+                  <button
+                    type="button"
+                    onClick={onProceedToVerdictHandoff}
+                    className={`stitch-cta-shadow min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl bg-[#0B3D24] px-5 py-3 text-start font-bold text-[#FAF6EF] transition hover:bg-[#0E5233] active:scale-[0.99] ${desktopFlexVis} ${
+                      isUr
+                        ? "urdu-body text-base sm:text-lg"
+                        : "font-sans text-base"
+                    }`}
                   >
-                    {forwardArrow}
-                  </span>
-                </button>
+                    <span>{t(UI_STRINGS.proceedToVerdictHandoffCta, locale)}</span>
+                    <span
+                      aria-hidden="true"
+                      className="latin-num text-xl font-extrabold"
+                    >
+                      {forwardArrow}
+                    </span>
+                  </button>
+                )}
               </>
             )}
 
-            <div className="hidden lg:block">
-              <DisclaimerBanner locale={locale} />
-            </div>
+            {!isMobileOnly && (
+              <div className={desktopVis}>
+                <DisclaimerBanner locale={locale} />
+              </div>
+            )}
           </div>
 
           {/* 7-Col Interactive Evidence Review List */}
-          <div className="flex flex-col gap-4 lg:col-span-7">
+          <div
+            className={
+              isMobileOnly
+                ? "flex flex-col gap-4"
+                : isDesktopOnly
+                  ? "col-span-7 flex flex-col gap-4"
+                  : "flex flex-col gap-4 lg:col-span-7"
+            }
+          >
             {timelineDone && (
               <section className="flex flex-col gap-4">
                 <h3
@@ -584,36 +628,42 @@ export function AnalysisScreen({
               </section>
             )}
 
-            <div className="lg:hidden">
-              <DisclaimerBanner locale={locale} />
-            </div>
+            {!isDesktopOnly && (
+              <div className={mobileVis}>
+                <DisclaimerBanner locale={locale} />
+              </div>
+            )}
           </div>
         </div>
       </main>
 
-      {/* Mobile Sticky Bottom CTA -> Step 4 Verdict Handoff (< 1024px) */}
-      <div className="sticky bottom-0 z-20 border-t border-[#0B3D24]/12 bg-[#FAF6EF]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:hidden">
-        <div className="mx-auto max-w-2xl">
-          {cookieBanner}
-          <button
-            type="button"
-            disabled={!timelineDone}
-            onClick={onProceedToVerdictHandoff}
-            className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-5 py-3 text-start font-bold transition ${
-              isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
-            } ${
-              timelineDone
-                ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
-                : "cursor-not-allowed bg-[#0B3D24]/20 text-[#0B3D24]/55"
-            }`}
-          >
-            <span>{t(UI_STRINGS.proceedToVerdictHandoffCta, locale)}</span>
-            <span aria-hidden="true" className="latin-num text-xl font-extrabold">
-              {forwardArrow}
-            </span>
-          </button>
+      {/* Mobile Sticky Bottom CTA -> Step 4 Verdict Handoff (< 1024px or resolved Mobile Phone) */}
+      {!isDesktopOnly && (
+        <div
+          className={`no-print fixed inset-x-0 bottom-[72px] z-30 border-t border-[#0B3D24]/10 bg-[#FAF6EF]/95 px-4 py-2.5 backdrop-blur-md pb-safe ${mobileVis}`}
+        >
+          <div className="mx-auto max-w-[480px]">
+            {cookieBanner}
+            <button
+              type="button"
+              disabled={!timelineDone}
+              onClick={onProceedToVerdictHandoff}
+              className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl px-5 py-2.5 text-start font-bold transition ${
+                isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
+              } ${
+                timelineDone
+                  ? "stitch-cta-shadow bg-[#0B3D24] text-[#FAF6EF] hover:bg-[#0E5233] active:scale-[0.99]"
+                  : "cursor-not-allowed bg-[#0B3D24]/20 text-[#0B3D24]/55"
+              }`}
+            >
+              <span>{t(UI_STRINGS.proceedToVerdictHandoffCta, locale)}</span>
+              <span aria-hidden="true" className="latin-num text-xl font-extrabold">
+                {forwardArrow}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

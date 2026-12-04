@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { type DeviceMode, getDeviceLayoutClasses } from "@/lib/deviceMode";
 import {
   UI_STRINGS,
   getStatusLabel,
@@ -24,6 +25,7 @@ interface MyPacketScreenProps {
   readonly onBackToVerdict: () => void;
   readonly onStartNewCheck: () => void;
   readonly cookieBanner?: ReactNode;
+  readonly deviceMode?: DeviceMode | null;
 }
 
 export function MyPacketScreen({
@@ -33,10 +35,26 @@ export function MyPacketScreen({
   onBackToVerdict,
   onStartNewCheck,
   cookieBanner,
+  deviceMode,
 }: MyPacketScreenProps) {
   const isUr = locale === "ur";
   const rtl = isRtlLocale(locale);
   const backArrow = rtl ? "→" : "←";
+
+  const {
+    isMobileOnly,
+    isDesktopOnly,
+    mobileVis,
+    desktopFlexVis,
+    topBarBtnClass,
+    stepBadgeClass,
+  } = getDeviceLayoutClasses(deviceMode);
+
+  const packetMainClass = isMobileOnly
+    ? "no-print mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-4 pt-3 pb-28"
+    : isDesktopOnly
+      ? "no-print mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-8 py-7 pb-12"
+      : "no-print mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-4 pt-3 pb-28 lg:max-w-7xl lg:gap-6 lg:px-8 lg:py-7 lg:pb-12";
 
   const whatsappUrl = buildWhatsAppShareUrl(packet, locale);
   const allPrintableItems = [...packet.attentionItems, ...packet.readyItems];
@@ -44,32 +62,35 @@ export function MyPacketScreen({
   return (
     <div className="flex flex-1 flex-col">
       {/* Interactive Screen View (Hidden on Print) */}
-      <main className="no-print mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-5 pb-12 sm:px-6 lg:max-w-7xl lg:gap-6 lg:px-8 lg:py-7 lg:pb-12">
+      <main className={packetMainClass}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToVerdict}
-            className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#0B3D24]/20 bg-white px-4 py-2 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#DFF5EA] ${
-              isUr ? "urdu-body text-sm sm:text-base" : "font-sans text-sm"
+            className={`${topBarBtnClass} ${
+              isUr
+                ? isDesktopOnly
+                  ? "urdu-body text-sm sm:text-base"
+                  : "urdu-body text-xs sm:text-sm"
+                : "font-sans text-xs sm:text-sm"
             }`}
           >
-            <span aria-hidden="true" className="latin-num text-lg font-extrabold">
+            <span aria-hidden="true" className="latin-num text-base font-extrabold">
               {backArrow}
             </span>
             <span>{t(UI_STRINGS.backToVerdict, locale)}</span>
           </button>
 
           <span
-            className={`rounded-full bg-[#0B3D24] px-3.5 py-1.5 text-xs font-bold text-[#FAF6EF] shadow-xs ${
-              isUr ? "urdu-body" : "font-sans"
-            }`}
+            className={`${stepBadgeClass} ${isUr ? "urdu-body" : "font-sans"}`}
           >
             {t(UI_STRINGS.packetStepIndicator, locale)}
           </span>
         </div>
 
-        {/* MOBILE VIEW (< 1024px): Unified Physical Ticket Card */}
-        <div className="flex flex-col gap-5 lg:hidden">
+        {/* MOBILE VIEW (< 1024px or resolved Mobile Phone): Unified Physical Ticket Card */}
+        {!isDesktopOnly && (
+          <div className={`flex flex-col gap-4 ${mobileVis}`}>
           <div>
             <h2
               className={`font-bold text-[#0B3D24] ${
@@ -139,12 +160,14 @@ export function MyPacketScreen({
 
           <VoiceListenBar locale={locale} spokenText={spokenSummaryText} />
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {cookieBanner}
+
+          <section className="flex flex-col gap-3">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`stitch-cta-shadow flex min-h-[58px] items-center justify-center gap-2 rounded-2xl bg-[#0B3D24] px-5 py-3 text-center font-bold text-[#FAF6EF] transition hover:bg-[#0E5233] ${
+              className={`stitch-cta-shadow flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl bg-[#128C7E] px-5 py-3 text-center font-bold text-white transition hover:bg-[#0B3D24] ${
                 isUr ? "urdu-body text-base" : "font-sans text-sm sm:text-base"
               }`}
             >
@@ -155,7 +178,7 @@ export function MyPacketScreen({
             <button
               type="button"
               onClick={() => window.print()}
-              className={`flex min-h-[58px] items-center justify-center gap-2 rounded-2xl border border-[#0B3D24]/20 bg-[#DFF5EA] px-5 py-3 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#0B3D24] hover:text-[#FAF6EF] ${
+              className={`flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border border-[#0B3D24]/15 bg-[#F1EDE6] px-5 py-3 font-bold text-[#0B3D24] shadow-2xs transition hover:bg-[#0B3D24] hover:text-[#FAF6EF] ${
                 isUr ? "urdu-body text-base" : "font-sans text-sm sm:text-base"
               }`}
             >
@@ -169,16 +192,18 @@ export function MyPacketScreen({
           <button
             type="button"
             onClick={onStartNewCheck}
-            className={`min-h-[56px] w-full rounded-2xl border border-[#0B3D24]/20 bg-white px-5 py-3 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#DFF5EA] ${
+            className={`min-h-[52px] w-full rounded-2xl border border-[#0B3D24]/20 bg-white px-5 py-3 font-bold text-[#0B3D24] shadow-xs transition hover:bg-[#DFF5EA] ${
               isUr ? "urdu-body text-base" : "font-sans text-sm sm:text-base"
             }`}
           >
             {t(UI_STRINGS.startNewCheckBtn, locale)}
           </button>
         </div>
+        )}
 
-        {/* DESKTOP VIEW (>= 1024px): Dossier Header + 7-Col Perforated Ticket + 5-Col Sticky Fees & Actions */}
-        <div className="hidden lg:flex lg:flex-col lg:gap-6">
+        {/* DESKTOP VIEW (>= 1024px or resolved Desktop): Dossier Header + 7-Col Perforated Ticket + 5-Col Sticky Fees & Actions */}
+        {!isMobileOnly && (
+          <div className={`flex-col gap-6 ${desktopFlexVis}`}>
           {/* Top Dossier Identification Header Card */}
           <section className="stitch-card border border-[#0B3D24]/12 bg-white/95 p-6 shadow-[0_4px_24px_rgba(11,61,36,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-6">
@@ -301,14 +326,9 @@ export function MyPacketScreen({
               <DisclaimerBanner locale={locale} />
             </aside>
           </div>
-        </div>
+          </div>
+        )}
       </main>
-
-      {cookieBanner && (
-        <div className="no-print sticky bottom-0 z-20 px-4 pb-2 sm:px-6 lg:hidden">
-          <div className="mx-auto max-w-2xl">{cookieBanner}</div>
-        </div>
-      )}
 
       {/* Clean Black-and-White A4 Printable View (Visible ONLY when printing) */}
       <section className="print-only mx-auto w-full max-w-none bg-white p-0 text-black">
@@ -614,7 +634,7 @@ function PacketFeesAndOfficeCard({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="rounded-xl bg-[#FAF6EF] p-4">
+      <div className="rounded-xl bg-[#F7F3EC] p-4">
         <h3
           className={`font-bold text-[#0B3D24] ${
             isUr

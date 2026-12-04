@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { CHECKLISTS, SERVICE_LIST } from "@/lib/checklists";
+import { type DeviceMode, getDeviceLayoutClasses } from "@/lib/deviceMode";
 import { UI_STRINGS, isRtlLocale, t } from "@/lib/i18n";
 import { getDocumentCounts } from "@/lib/intake";
 import type { Locale, ServiceChecklist, ServiceId } from "@/lib/types";
 import { matchServiceVoice } from "@/lib/voiceMatch";
 import { DisclaimerBanner } from "./DisclaimerBanner";
 import { DostAvatar } from "./DostAvatar";
-import { DostBubble } from "./DostBubble";
 import { DomicileDocIcon, FamilyCertIcon, IdCardIcon } from "./Icons";
 import { VerificationBadge } from "./VerificationBadge";
 import { VoiceChoiceControl } from "./VoiceChoiceControl";
@@ -17,6 +17,7 @@ interface HomeScreenProps {
   readonly onSelectService: (serviceId: ServiceId) => void;
   readonly onStartIntake: (serviceId: ServiceId) => void;
   readonly cookieBanner?: ReactNode;
+  readonly deviceMode?: DeviceMode | null;
 }
 
 export function HomeScreen({
@@ -25,6 +26,7 @@ export function HomeScreen({
   onSelectService,
   onStartIntake,
   cookieBanner,
+  deviceMode,
 }: HomeScreenProps) {
   const isUr = locale === "ur";
   const rtl = isRtlLocale(locale);
@@ -32,17 +34,49 @@ export function HomeScreen({
   const selectedService =
     SERVICE_LIST.find((s) => s.id === selectedServiceId) ?? SERVICE_LIST[0];
   const selectedCounts = getDocumentCounts(selectedService.id);
+  const { isMobileOnly, isDesktopOnly, mobileVis, desktopVis, mainContainerClass } =
+    getDeviceLayoutClasses(deviceMode);
+
+  const hubGridClass = isMobileOnly
+    ? "grid grid-cols-1 gap-4"
+    : isDesktopOnly
+      ? "grid grid-cols-12 items-start gap-7"
+      : "grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-7";
+
+  const servicesColClass = isMobileOnly
+    ? "flex flex-col gap-3"
+    : isDesktopOnly
+      ? "col-span-8 flex flex-col gap-4"
+      : "flex flex-col gap-3 lg:col-span-8 lg:gap-4";
 
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pt-3.5 pb-28 sm:px-6 lg:max-w-7xl lg:gap-7 lg:px-8 lg:py-7 lg:pb-12">
-        {/* Mobile Top Greeting (< 1024px): Dost Greeting Card right above the 3 compact Service Cards */}
-        <div className="lg:hidden">
-          <DostBubble
-            locale={locale}
-            heading={UI_STRINGS.dostHomeGreetingTitle}
-            message={UI_STRINGS.dostHomeGreetingBody}
+      <main className={mainContainerClass}>
+        {/* Mobile Top Greeting (< 1024px or resolved Mobile Phone): Stitch Dost Bubble + Voice CTA */}
+        {!isDesktopOnly && (
+          <section
+            className={`stitch-card flex flex-col gap-3.5 border border-[#0B3D24]/10 bg-[#DFF5EA] p-4 ${mobileVis}`}
           >
+            <div className="flex items-center gap-3.5">
+              <DostAvatar className="h-14 w-14 shrink-0" />
+              <div className="min-w-0 flex-1 rounded-2xl bg-white p-3.5 text-[#0B3D24] shadow-2xs ltr:rounded-tl-sm rtl:rounded-tr-sm">
+                <p
+                  className={`font-bold text-[#0B3D24] ${
+                    isUr ? "urdu-body text-sm" : "font-sans text-sm"
+                  }`}
+                >
+                  {t(UI_STRINGS.dostHomeGreetingTitle, locale)}
+                </p>
+                <p
+                  className={`mt-0.5 text-[#0B3D24]/90 ${
+                    isUr ? "urdu-reading text-sm" : "font-sans text-xs sm:text-sm"
+                  }`}
+                >
+                  {t(UI_STRINGS.dostHomeGreetingBody, locale)}
+                </p>
+              </div>
+            </div>
+
             <VoiceChoiceControl<ServiceId>
               locale={locale}
               variant="primary"
@@ -60,11 +94,14 @@ export function HomeScreen({
               }}
               showUnsupportedNote={true}
             />
-          </DostBubble>
-        </div>
+          </section>
+        )}
 
-        {/* Desktop Widescreen Hero Banner (>= 1024px) */}
-        <section className="relative hidden overflow-hidden rounded-[24px] bg-gradient-to-bl from-[#002613] via-[#0B3D24] to-[#0D7A6F] p-8 text-[#FAF6EF] shadow-xl lg:block">
+        {/* Desktop Widescreen Hero Banner (>= 1024px or resolved Desktop) */}
+        {!isMobileOnly && (
+          <section
+            className={`relative overflow-hidden rounded-[24px] bg-gradient-to-bl from-[#002613] via-[#0B3D24] to-[#0D7A6F] p-8 text-[#FAF6EF] shadow-xl ${desktopVis}`}
+          >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-[#DFF5EA]/10 blur-3xl"
@@ -218,51 +255,66 @@ export function HomeScreen({
             </div>
           </div>
         </section>
+        )}
 
         {/* Responsive Content Area: Compact Cards on Phone / 8+4 Col Hub on Desktop */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-7">
+        <div className={hubGridClass}>
           <section
             aria-labelledby="services-heading"
-            className="flex flex-col gap-3 lg:col-span-8 lg:gap-4"
+            className={servicesColClass}
           >
             <h2
               id="services-heading"
               className={`font-bold text-[#0B3D24] ${
                 isUr
-                  ? "urdu-heading text-lg sm:text-xl lg:text-2xl"
-                  : "font-sans text-base sm:text-lg lg:text-xl"
+                  ? isDesktopOnly
+                    ? "urdu-heading text-2xl"
+                    : "urdu-heading text-lg sm:text-xl lg:text-2xl"
+                  : isDesktopOnly
+                    ? "font-sans text-xl"
+                    : "font-sans text-base sm:text-lg lg:text-xl"
               }`}
             >
               {t(UI_STRINGS.sectionChooseService, locale)}
             </h2>
 
-            {/* Mobile Compact Stitch Service Cards (< 1024px) */}
-            <div className="flex flex-col gap-3 lg:hidden">
-              {SERVICE_LIST.map((service) => (
-                <MobileServiceCard
-                  key={service.id}
-                  service={service}
-                  locale={locale}
-                  isSelected={service.id === selectedServiceId}
-                  onSelect={() => onSelectService(service.id)}
-                  onStart={() => onStartIntake(service.id)}
-                />
-              ))}
-            </div>
+            {/* Mobile Compact Stitch Service Cards (< 1024px or resolved Mobile Phone) */}
+            {!isDesktopOnly && (
+              <div className={`flex flex-col gap-3 ${mobileVis}`}>
+                {SERVICE_LIST.map((service) => (
+                  <MobileServiceCard
+                    key={service.id}
+                    service={service}
+                    locale={locale}
+                    isSelected={service.id === selectedServiceId}
+                    onSelect={() => onSelectService(service.id)}
+                    onStart={() => onStartIntake(service.id)}
+                  />
+                ))}
+              </div>
+            )}
 
-            {/* Desktop Detailed Service Cards (>= 1024px) */}
-            <div className="hidden flex-col gap-4 lg:flex">
-              {SERVICE_LIST.map((service) => (
-                <ServiceCard
-                  key={service.id}
-                  service={service}
-                  locale={locale}
-                  isSelected={service.id === selectedServiceId}
-                  onSelect={() => onSelectService(service.id)}
-                  onStart={() => onStartIntake(service.id)}
-                />
-              ))}
-            </div>
+            {/* Desktop Detailed Service Cards (>= 1024px or resolved Desktop) */}
+            {!isMobileOnly && (
+              <div
+                className={
+                  isDesktopOnly
+                    ? "flex flex-col gap-4"
+                    : "hidden flex-col gap-4 lg:flex"
+                }
+              >
+                {SERVICE_LIST.map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    locale={locale}
+                    isSelected={service.id === selectedServiceId}
+                    onSelect={() => onSelectService(service.id)}
+                    onStart={() => onStartIntake(service.id)}
+                  />
+                ))}
+              </div>
+            )}
 
             <p
               className={`mt-1 text-center text-xs text-[#0B3D24]/70 ${
@@ -273,13 +325,22 @@ export function HomeScreen({
             </p>
 
             {/* Mobile Disclaimer placed cleanly under the 3 service cards + source strip */}
-            <div className="lg:hidden">
-              <DisclaimerBanner locale={locale} />
-            </div>
+            {!isDesktopOnly && (
+              <div className={mobileVis}>
+                <DisclaimerBanner locale={locale} />
+              </div>
+            )}
           </section>
 
-          {/* Desktop Companion Sidebar (>= 1024px) */}
-          <aside className="hidden lg:sticky lg:top-28 lg:col-span-4 lg:flex lg:flex-col lg:gap-5">
+          {/* Desktop Companion Sidebar (>= 1024px or resolved Desktop) */}
+          {!isMobileOnly && (
+            <aside
+              className={
+                isDesktopOnly
+                  ? "sticky top-28 col-span-4 flex flex-col gap-5"
+                  : "hidden lg:sticky lg:top-28 lg:col-span-4 lg:flex lg:flex-col lg:gap-5"
+              }
+            >
             <DisclaimerBanner locale={locale} />
 
             <div className="stitch-card border border-[#0B3D24]/12 bg-[#DFF5EA] p-5 text-[#0B3D24]">
@@ -369,30 +430,35 @@ export function HomeScreen({
               </button>
             </div>
           </aside>
+          )}
         </div>
       </main>
 
-      {/* Mobile Sticky Bottom CTA Dock (< 1024px) */}
-      <div className="sticky bottom-0 z-20 border-t border-[#0B3D24]/12 bg-[#FAF6EF]/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:hidden">
-        <div className="mx-auto max-w-2xl">
-          {cookieBanner}
-          <button
-            type="button"
-            onClick={() => onStartIntake(selectedService.id)}
-            className={`stitch-cta-shadow flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl bg-[#0B3D24] px-5 py-3 text-start font-bold text-[#FAF6EF] transition hover:bg-[#0E5233] active:scale-[0.99] ${
-              isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
-            }`}
-          >
-            <span>
-              {t(UI_STRINGS.homeStickyCtaPrefix, locale)}{" "}
-              {t(selectedService.title, locale)}
-            </span>
-            <span aria-hidden="true" className="latin-num text-xl font-extrabold">
-              {arrow}
-            </span>
-          </button>
+      {/* Mobile Sticky Bottom CTA Dock (< 1024px or resolved Mobile Phone, above MobileBottomNav) */}
+      {!isDesktopOnly && (
+        <div
+          className={`no-print fixed inset-x-0 bottom-[72px] z-30 border-t border-[#0B3D24]/10 bg-[#FAF6EF]/95 px-4 py-2.5 backdrop-blur-md pb-safe ${mobileVis}`}
+        >
+          <div className="mx-auto max-w-[480px]">
+            {cookieBanner}
+            <button
+              type="button"
+              onClick={() => onStartIntake(selectedService.id)}
+              className={`stitch-cta-shadow flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl bg-[#0B3D24] px-5 py-2.5 text-start font-bold text-[#FAF6EF] transition hover:bg-[#0E5233] active:scale-[0.99] ${
+                isUr ? "urdu-body text-base sm:text-lg" : "font-sans text-base"
+              }`}
+            >
+              <span>
+                {t(UI_STRINGS.homeStickyCtaPrefix, locale)}{" "}
+                {t(selectedService.title, locale)}
+              </span>
+              <span aria-hidden="true" className="latin-num text-xl font-extrabold">
+                {arrow}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -457,10 +523,10 @@ function MobileServiceCard({
           onSelect();
         }
       }}
-      className={`stitch-card flex flex-col gap-3 border p-4 transition-all active:scale-[0.99] ${
+      className={`stitch-card flex cursor-pointer flex-col gap-3 border p-4 transition-all active:scale-[0.99] ${
         isSelected
-          ? "border-2 border-[#0B3D24] bg-[#DFF5EA] shadow-[0_8px_22px_rgba(11,61,36,0.14)]"
-          : "border-[#0B3D24]/12 bg-[#DFF5EA]"
+          ? "border-2 border-[#0B3D24] bg-[#99F3E5]/45 shadow-[0_10px_24px_rgba(11,61,36,0.14)]"
+          : "border-[#0B3D24]/10 bg-[#DFF5EA]"
       }`}
     >
       {/* Row 1: 48x48 Icon + Title + Concise Subtitle + Selection / Open CTA */}
@@ -566,23 +632,26 @@ function MobileServiceCard({
         </span>
       </div>
 
-      {/* Expandable Itemized Fees, Processing Days & Stages */}
+      {/* Quiet Borderless Expandable Itemized Fees, Processing Days & Stages */}
       <details
         onClick={(e) => e.stopPropagation()}
-        className="rounded-xl border border-[#0B3D24]/12 bg-white/85 px-3 py-2 text-[#0B3D24]"
+        className="pt-0.5 text-[#0B3D24]"
       >
         <summary
-          className={`flex cursor-pointer list-none items-center justify-between text-xs font-bold text-[#0B3D24] ${
+          className={`flex cursor-pointer list-none items-center justify-between border-t border-[#0B3D24]/10 pt-2 text-xs font-bold text-[#0B3D24]/85 ${
             isUr ? "urdu-body" : "font-sans"
           }`}
         >
-          <span>{t(UI_STRINGS.feeSummaryHeading, locale)}</span>
-          <span aria-hidden="true" className="latin-num text-sm text-[#0D7A6F]">
+          <span>{t(UI_STRINGS.mobileDetailsToggle, locale)}</span>
+          <span
+            aria-hidden="true"
+            className="latin-num inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/80 text-xs font-extrabold text-[#0B3D24]"
+          >
             +
           </span>
         </summary>
 
-        <div className="mt-2.5 flex flex-col gap-2.5 border-t border-[#0B3D24]/10 pt-2.5">
+        <div className="mt-2.5 flex flex-col gap-2.5 rounded-xl border border-[#0B3D24]/12 bg-white/90 p-3">
           {service.stages && service.stages.length > 0 && (
             <div className="rounded-xl bg-[#FAF6EF] p-2.5">
               <p

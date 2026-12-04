@@ -11,12 +11,17 @@ import {
 } from "@/components/CookieBanner";
 import { HomeScreen } from "@/components/HomeScreen";
 import { IntakeScreen } from "@/components/IntakeScreen";
+import {
+  type CheckStageScreen,
+  MobileBottomNav,
+} from "@/components/MobileBottomNav";
 import { MyPacketScreen } from "@/components/MyPacketScreen";
 import {
   type InMemoryPhotoPreview,
   ScanScreen,
 } from "@/components/ScanScreen";
 import { VerdictScreen } from "@/components/VerdictScreen";
+import { getDeviceLayoutClasses } from "@/lib/deviceMode";
 import { UI_STRINGS, isRtlLocale, t } from "@/lib/i18n";
 import { createInitialIntakeState } from "@/lib/intake";
 import {
@@ -39,13 +44,20 @@ import type {
   ScreenId,
   ServiceId,
 } from "@/lib/types";
+import { useDeviceMode } from "@/lib/useDeviceMode";
 import { buildVerdictScreenModel } from "@/lib/verdictService";
 
 export default function SarkariFormDostApp() {
   const [locale, setLocale] = useState<Locale>("ur");
   const [screen, setScreen] = useState<ScreenId>("home");
+  const [lastCheckScreen, setLastCheckScreen] =
+    useState<CheckStageScreen>("intake");
   const [selectedServiceId, setSelectedServiceId] =
     useState<ServiceId>("punjab-domicile");
+  const deviceMode = useDeviceMode();
+  const { mobileVis, desktopVis } = getDeviceLayoutClasses(deviceMode);
+  const showMobileShell = deviceMode !== "desktop";
+  const showDesktopShell = deviceMode !== "mobile";
   const [intakeState, setIntakeState] = useState<IntakeStateByService>(() =>
     createInitialIntakeState()
   );
@@ -113,6 +125,21 @@ export default function SarkariFormDostApp() {
     });
   }
 
+  function navigateToScreen(next: ScreenId) {
+    const resolved: ScreenId =
+      next === "analysis" && !analysisResult ? "scan" : next;
+    if (
+      resolved === "intake" ||
+      resolved === "scan" ||
+      resolved === "analysis" ||
+      resolved === "verdict"
+    ) {
+      setLastCheckScreen(resolved);
+    }
+    setScreen(resolved);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function clearAllSessionScanState() {
     for (const preview of Object.values(photoPreviewsRef.current)) {
       URL.revokeObjectURL(preview.objectUrl);
@@ -123,6 +150,7 @@ export default function SarkariFormDostApp() {
     setAnalysisResult(null);
     setManualStatusOverrides({});
     setManualConfirmedValues({});
+    setLastCheckScreen("intake");
   }
 
   function handleStartIntake(serviceId: ServiceId) {
@@ -130,8 +158,7 @@ export default function SarkariFormDostApp() {
       clearAllSessionScanState();
     }
     setSelectedServiceId(serviceId);
-    setScreen("intake");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigateToScreen("intake");
   }
 
   function handleAttachPhoto(itemId: string, file: File) {
@@ -201,6 +228,7 @@ export default function SarkariFormDostApp() {
     setAnalysisResult(result);
     setManualStatusOverrides({});
     setManualConfirmedValues({});
+    setLastCheckScreen("analysis");
     setScreen("analysis");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -238,6 +266,7 @@ export default function SarkariFormDostApp() {
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale === "ur" ? "ur" : "en"}
+      data-device-mode={deviceMode ?? "auto"}
       className="desktop-stage min-h-screen w-full"
     >
       <div className="app-frame mx-auto flex min-h-screen w-full flex-col bg-[#FAF6EF] text-[#0B3D24]">
@@ -246,16 +275,11 @@ export default function SarkariFormDostApp() {
             locale={locale}
             onChangeLocale={setLocale}
             showHomeShortcut={screen !== "home"}
-            onGoHome={() => {
-              setScreen("home");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onGoHome={() => navigateToScreen("home")}
             currentScreen={screen}
             hasAnalysisResult={Boolean(analysisResult)}
-            onSelectScreen={(next) => {
-              setScreen(next);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onSelectScreen={navigateToScreen}
+            deviceMode={deviceMode}
           />
         </div>
 
@@ -266,6 +290,7 @@ export default function SarkariFormDostApp() {
             onSelectService={setSelectedServiceId}
             onStartIntake={handleStartIntake}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -292,12 +317,10 @@ export default function SarkariFormDostApp() {
                 "birth-cert-bform": { ...prev["birth-cert-bform"], ...patch },
               }))
             }
-            onBackToHome={() => setScreen("home")}
-            onContinueToScan={() => {
-              setScreen("scan");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onBackToHome={() => navigateToScreen("home")}
+            onContinueToScan={() => navigateToScreen("scan")}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -314,9 +337,10 @@ export default function SarkariFormDostApp() {
             onSelectSample={handleSelectSample}
             onMarkMissing={handleMarkMissing}
             onLoadPreset={handleLoadPreset}
-            onBackToIntake={() => setScreen("intake")}
+            onBackToIntake={() => navigateToScreen("intake")}
             onRunAnalysis={handleRunAnalysis}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -335,15 +359,12 @@ export default function SarkariFormDostApp() {
             }
             onRetakeItem={(idx) => {
               setActiveScanItemIndex(idx);
-              setScreen("scan");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              navigateToScreen("scan");
             }}
-            onBackToScan={() => setScreen("scan")}
-            onProceedToVerdictHandoff={() => {
-              setScreen("verdict");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onBackToScan={() => navigateToScreen("scan")}
+            onProceedToVerdictHandoff={() => navigateToScreen("verdict")}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -352,12 +373,10 @@ export default function SarkariFormDostApp() {
             locale={locale}
             verdictModel={verdictModel}
             spokenSummaryText={spokenSummaryText}
-            onBackToAnalysis={() => setScreen("analysis")}
-            onOpenMyPacket={() => {
-              setScreen("packet");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+            onBackToAnalysis={() => navigateToScreen("analysis")}
+            onOpenMyPacket={() => navigateToScreen("packet")}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
@@ -366,50 +385,67 @@ export default function SarkariFormDostApp() {
             locale={locale}
             packet={packetModel}
             spokenSummaryText={spokenSummaryText}
-            onBackToVerdict={() => setScreen("verdict")}
+            onBackToVerdict={() => navigateToScreen("verdict")}
             onStartNewCheck={() => {
               clearAllSessionScanState();
               setIntakeState(createInitialIntakeState());
-              setScreen("home");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              navigateToScreen("home");
             }}
             cookieBanner={cookieBannerNode}
+            deviceMode={deviceMode}
           />
         )}
 
-        {/* Desktop Source & Guide Disclaimer Footer (>= 1024px) */}
-        <footer className="no-print mt-auto hidden border-t border-[#0B3D24]/10 bg-[#DFF5EA]/45 py-6 lg:block">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-8">
-            <div>
-              <p
-                className={`text-sm font-bold text-[#0B3D24] ${
-                  locale === "ur" ? "urdu-body" : "font-sans"
-                }`}
-              >
-                {t(UI_STRINGS.homeSourceStrip, locale)}
-              </p>
-              <p
-                className={`mt-0.5 text-xs text-[#0B3D24]/75 ${
-                  locale === "ur" ? "urdu-body" : "font-sans"
-                }`}
-              >
-                {t(UI_STRINGS.localStatePrivacyNote, locale)}
-              </p>
-            </div>
-            <div className="max-w-xl rounded-xl border border-[#FFB231]/55 bg-[#FFB231]/15 px-4 py-2 text-xs text-[#0B3D24]">
-              <strong className={locale === "ur" ? "urdu-body" : "font-sans"}>
-                {t(UI_STRINGS.disclaimerTitle, locale)}:
-              </strong>{" "}
-              <span className={locale === "ur" ? "urdu-reading" : "font-sans"}>
-                {t(UI_STRINGS.disclaimerBody, locale)}
-              </span>
-            </div>
-          </div>
-        </footer>
+        {/* Mobile Bottom Navigation Bar (< 1024px or resolved Mobile Phone) */}
+        {showMobileShell && (
+          <MobileBottomNav
+            locale={locale}
+            currentScreen={screen}
+            lastCheckScreen={lastCheckScreen}
+            onSelectScreen={navigateToScreen}
+            className={mobileVis}
+          />
+        )}
 
-        {/* Desktop Floating Cookie Notice (>= 1024px) */}
-        {cookieBannerNode && (
-          <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-50 hidden px-8 lg:block">
+        {/* Desktop Source & Guide Disclaimer Footer (>= 1024px or resolved Desktop) */}
+        {showDesktopShell && (
+          <footer
+            className={`no-print mt-auto border-t border-[#0B3D24]/10 bg-[#DFF5EA]/45 py-6 ${desktopVis}`}
+          >
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-8">
+              <div>
+                <p
+                  className={`text-sm font-bold text-[#0B3D24] ${
+                    locale === "ur" ? "urdu-body" : "font-sans"
+                  }`}
+                >
+                  {t(UI_STRINGS.homeSourceStrip, locale)}
+                </p>
+                <p
+                  className={`mt-0.5 text-xs text-[#0B3D24]/75 ${
+                    locale === "ur" ? "urdu-body" : "font-sans"
+                  }`}
+                >
+                  {t(UI_STRINGS.localStatePrivacyNote, locale)}
+                </p>
+              </div>
+              <div className="max-w-xl rounded-xl border border-[#FFB231]/55 bg-[#FFB231]/15 px-4 py-2 text-xs text-[#0B3D24]">
+                <strong className={locale === "ur" ? "urdu-body" : "font-sans"}>
+                  {t(UI_STRINGS.disclaimerTitle, locale)}:
+                </strong>{" "}
+                <span className={locale === "ur" ? "urdu-reading" : "font-sans"}>
+                  {t(UI_STRINGS.disclaimerBody, locale)}
+                </span>
+              </div>
+            </div>
+          </footer>
+        )}
+
+        {/* Desktop Floating Cookie Notice (>= 1024px or resolved Desktop) */}
+        {showDesktopShell && cookieBannerNode && (
+          <div
+            className={`no-print pointer-events-none fixed inset-x-0 bottom-4 z-50 px-8 ${desktopVis}`}
+          >
             <div className="pointer-events-auto mx-auto max-w-2xl">
               {cookieBannerNode}
             </div>

@@ -56,9 +56,9 @@ export const UI_STRINGS = {
     en: "Your Document Pre-Flight Helper",
   },
   dostHomeGreetingTitle: {
-    ur: "السلام علیکم! میں دوست ہوں۔",
-    romanUr: "Assalam-o-Alaikum! Main Dost hoon.",
-    en: "Assalam-o-Alaikum! I am Dost.",
+    ur: "السلام علیکم! میں سرکاری فارم دوست ہوں۔",
+    romanUr: "Assalam-o-Alaikum! Main Sarkari Form Dost hoon.",
+    en: "Assalam-o-Alaikum! I am Sarkari Form Dost.",
   },
   dostHomeGreetingBody: {
     ur: "پنجاب کے سرکاری دفتر جانے سے پہلے اپنے کاغذات گھر بیٹھے چیک کریں۔ نیچے دی گئی 3 سروسز میں سے ایک منتخب کریں یا مائیک بٹن دبا کر بولیں۔",
@@ -843,6 +843,26 @@ export const UI_STRINGS = {
     ur: "ماخذ: نادرا، دستک — آخری تصدیق: نومبر 2026",
     romanUr: "Makhaz: NADRA, Dastak — aakhri tasdeeq: November 2026",
     en: "Sources: NADRA, Dastak — last verified: November 2026",
+  },
+  mobileNavServices: {
+    ur: "خدمات",
+    romanUr: "Khidmat",
+    en: "Services",
+  },
+  mobileNavCheck: {
+    ur: "چیک لسٹ",
+    romanUr: "Checklist",
+    en: "Check",
+  },
+  mobileNavPacket: {
+    ur: "میرا پیکٹ",
+    romanUr: "Mera Packet",
+    en: "My Packet",
+  },
+  mobileDetailsToggle: {
+    ur: "فیس اور تفصیلات",
+    romanUr: "Fees aur Tafseelat",
+    en: "Fees & details",
   },
 } as const satisfies Record<string, LocalizedText>;
 
